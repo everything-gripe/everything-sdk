@@ -77,25 +77,25 @@ class Return {
 }
 
 export class Everything<T extends Data = Data> {
-    public static list<T extends Data = Data>(list: List<T>) {
+    public static list<T extends Data = Data>(list: Partial<List<T>>) {
         return new Everything.Constructor(Kind.List, assign<ListData<T>>(new List<T>(), list))
     }
-    public static moreComments(moreComments: MoreComments) {
+    public static moreComments(moreComments: Partial<MoreComments>) {
         return new Everything.Constructor(Kind.MoreComments, assign(new MoreComments(), moreComments))
     }
-    public static user(user: User) {
+    public static user(user: Partial<User>) {
         if (user.subreddit) {
             user.subreddit = assign(new Subreddit(), user.subreddit)
         }
         return new Everything.Constructor(Kind.User, assign(new User(), user))
     }
-    public static group(group: Group) {
+    public static group(group: Partial<Group>) {
         return new Everything.Constructor(Kind.Group, assign(new Group(), group))
     }
-    public static comment(comment: Comment) {
+    public static comment(comment: Partial<Comment>) {
         return new Everything.Constructor(Kind.Comment, assign(new Comment(), comment))
     }
-    public static post(post: Post) {
+    public static post(post: Partial<Post>) {
         return new Everything.Constructor(Kind.Post, assign(new Post(), post))
     }
 
@@ -479,24 +479,26 @@ export class Post extends PostBase<PostMarkdownFieldTypes, Post> implements Mark
 
                 if (metadata.ogImage?.length) {
                     const preview: Preview = {
-                        images: metadata.ogImage.map(image =>
-                            ({
+                        images: metadata.ogImage.map(image => {
+                            const width = Number(image.width) || 1200
+                            const height = Number(image.height) || 630
+                            return {
                                 source: {
                                     url: image.url,
-                                    width: image.width || 1200,
-                                    height: image.height || 630
+                                    width,
+                                    height
                                 },
                                 resolutions: [
                                     {
                                         url: image.url,
-                                        width: image.width || 1200,
-                                        height: image.height || 630
+                                        width,
+                                        height
                                     }
                                 ],
                                 variants: {},
                                 id: image.url
-                            })
-                        ),
+                            }
+                        }),
                         enabled: true
                     }
 
@@ -576,12 +578,12 @@ export class AllowedPostTypes {
     spoilers: boolean = false;
 }
 
-function assign<T extends Data>(target: T, ...sources: T[]) {
+function assign<T extends Data>(target: T, ...sources: Array<Partial<T>>) {
     for (const source of sources) {
-        for (const key of Object.keys(source)) {
-            const val = source[key as keyof T];
+        for (const key of Object.keys(source) as Array<keyof T>) {
+            const val = source[key];
             if (val !== undefined) {
-                target[key as keyof T] = val;
+                target[key] = val as T[keyof T];
             }
         }
     }
